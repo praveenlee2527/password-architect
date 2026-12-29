@@ -566,7 +566,9 @@ class Game {
     this.level = 1;
     this.score = 0;
     this.integrity = 100;
-    this.playTime = 0;
+    this.timeLimit = 90;
+    this.timeRemaining = 90;
+    this.lowTimeWarned = false;
     this.verifiedCount = 0;
     this.activeProtocol = "standard";
     this.challengeIndex = 0;
@@ -1026,12 +1028,15 @@ class Game {
   nextLevel() {
     this.level += 1;
     this.integrity = 100;
+    this.timeLimit = Math.max(45, 90 - (this.level - 2) * 10);
+    this.timeRemaining = this.timeLimit;
+    this.lowTimeWarned = false;
     this.ui.passwordInput.value = "";
     this._syncHud();
     this._analyzePassword();
     this._spawnBlockers();
     this.setState(GameState.PLAYING);
-    this._log(`[LEVEL] Advancing to Level ${this.level}!`, "info");
+    this._log(`[LEVEL] Advancing to Level ${this.level}! Countdown: ${this.timeLimit}s.`, "info");
   }
 
   _spawnBlockers() {
@@ -1044,7 +1049,8 @@ class Game {
     this.level = 1;
     this.score = 0;
     this.integrity = 100;
-    this.playTime = 0;
+    this.timeRemaining = 90;
+    this.lowTimeWarned = false;
     this.verifiedCount = 0;
     this.challengeIndex = 0;
     this.rewardedPasswords.clear();
@@ -1113,13 +1119,26 @@ class Game {
       if (this.level === 1) {
         if (this.ui.hudTimer) {
           this.ui.hudTimer.textContent = "UNTIMED";
+          this.ui.hudTimer.classList.remove("timer-low");
         }
       } else {
-        this.playTime += dt;
+        this.timeRemaining = Math.max(0, this.timeRemaining - dt);
         if (this.ui.hudTimer) {
-          const mins = String(Math.floor(this.playTime / 60)).padStart(2, "0");
-          const secs = String(Math.floor(this.playTime % 60)).padStart(2, "0");
+          const mins = String(Math.floor(this.timeRemaining / 60)).padStart(2, "0");
+          const secs = String(Math.floor(this.timeRemaining % 60)).padStart(2, "0");
           this.ui.hudTimer.textContent = `${mins}:${secs}`;
+          this.ui.hudTimer.classList.toggle("timer-low", this.timeRemaining <= 20);
+        }
+        if (this.timeRemaining <= 20 && !this.lowTimeWarned) {
+          this.lowTimeWarned = true;
+          this._log("[WARN] Time is running low! Complete the challenge now!", "warn");
+        }
+        if (this.timeRemaining <= 0) {
+          if (this.ui.failMessage) {
+            this.ui.failMessage.textContent = `Time expired on Level ${this.level}! Score: ${this.score}. Restart and try again!`;
+          }
+          this.setState(GameState.FAIL);
+          return;
         }
       }
       this.engine.update(dt, this.keys, this.width, this.height);

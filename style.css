@@ -134,6 +134,12 @@ body {
   transform: scale(1.18);
 }
 
+.hud-value.timer-low {
+  color: var(--danger);
+  text-shadow: 0 0 16px rgba(255, 59, 92, 0.85);
+  animation: pulse 0.7s ease-in-out infinite;
+}
+
 .integrity-bar {
   width: 130px;
   height: 8px;
