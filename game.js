@@ -1188,6 +1188,10 @@ class Game {
     this.timeRemaining = this.timeLimit;
     this.lowTimeWarned = false;
     this.ui.passwordInput.value = "";
+    if (this.ui.hudTimer) {
+      this.ui.hudTimer.classList.remove("timer-low");
+      this.ui.hudTimer.textContent = `${String(Math.floor(this.timeLimit / 60)).padStart(2, "0")}:${String(Math.floor(this.timeLimit % 60)).padStart(2, "0")}`;
+    }
     this._syncHud();
     this._analyzePassword();
     this._spawnBlockers();
@@ -1214,6 +1218,10 @@ class Game {
     this.challengeIndex = 0;
     this.rewardedPasswords.clear();
     this.ui.passwordInput.value = "";
+    if (this.ui.hudTimer) {
+      this.ui.hudTimer.classList.remove("timer-low");
+      this.ui.hudTimer.textContent = selectedLevel === 1 ? "UNTIMED" : `${String(Math.floor(this.timeLimit / 60)).padStart(2, "0")}:${String(Math.floor(this.timeLimit % 60)).padStart(2, "0")}`;
+    }
     this._syncHud();
     this._analyzePassword();
     this.keys.clear();
