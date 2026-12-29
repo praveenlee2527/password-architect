@@ -505,6 +505,7 @@ class Game {
       btnCopy: document.getElementById("btn-copy"),
       strengthLabel: document.getElementById("strength-label"),
       strengthFill: document.getElementById("strength-fill"),
+      coachText: document.getElementById("coach-text"),
       terminalStatus: document.getElementById("terminal-status"),
       metricEntropy: document.getElementById("metric-entropy"),
       metricLength: document.getElementById("metric-length"),
@@ -736,6 +737,21 @@ class Game {
       this.ui.rulesProgress.style.color = allPassed ? "var(--emerald)" : "var(--cyan)";
     }
 
+    // Helpful beginner-friendly coaching tip based on the next missing rule
+    if (this.ui.coachText) {
+      const nextMissing = results.find((r) => !r.passed);
+      if (!password) {
+        this.ui.coachText.textContent =
+          this.level === 1
+            ? "Level 1 Training (Untimed): Type a password or click the buttons below to begin!"
+            : "Type a password or use the character palette below to meet the active rules.";
+      } else if (nextMissing) {
+        this.ui.coachText.textContent = `Next step: ${nextMissing.label}.`;
+      } else {
+        this.ui.coachText.textContent = "Awesome work! All rules are satisfied.";
+      }
+    }
+
     this.ui.metricEntropy.innerHTML = `${entropy.toFixed(1)} <small>bits</small>`;
     this.ui.metricLength.innerHTML = `${password.length} <small>chars</small>`;
     this.ui.metricCrack.textContent = this._formatCrackTime(entropy);
@@ -949,11 +965,17 @@ class Game {
       this.background.update(dt, this.elapsedTime);
     }
     if (this.state === GameState.PLAYING) {
-      this.playTime += dt;
-      if (this.ui.hudTimer) {
-        const mins = String(Math.floor(this.playTime / 60)).padStart(2, "0");
-        const secs = String(Math.floor(this.playTime % 60)).padStart(2, "0");
-        this.ui.hudTimer.textContent = `${mins}:${secs}`;
+      if (this.level === 1) {
+        if (this.ui.hudTimer) {
+          this.ui.hudTimer.textContent = "UNTIMED";
+        }
+      } else {
+        this.playTime += dt;
+        if (this.ui.hudTimer) {
+          const mins = String(Math.floor(this.playTime / 60)).padStart(2, "0");
+          const secs = String(Math.floor(this.playTime % 60)).padStart(2, "0");
+          this.ui.hudTimer.textContent = `${mins}:${secs}`;
+        }
       }
       this.engine.update(dt, this.keys, this.width, this.height);
     }
