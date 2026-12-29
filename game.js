@@ -286,6 +286,73 @@ class CyberBackground {
   }
 }
 
+class DigitalBlocker {
+  constructor(width, height, level = 1) {
+    this.w = 54 + Math.random() * 44;
+    this.h = 16 + Math.random() * 8;
+    const pad = 60;
+    this.x = pad + Math.random() * Math.max(100, width - pad * 2 - this.w);
+    this.y = 95 + Math.random() * Math.max(100, height - 180);
+    const speed = 75 + Math.random() * 65 + (level - 1) * 18;
+    const dir = Math.random() * Math.PI * 2;
+    this.vx = Math.cos(dir) * speed;
+    this.vy = Math.sin(dir) * speed * 0.65;
+    this.pulse = Math.random() * Math.PI * 2;
+  }
+
+  update(dt, width, height) {
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.pulse += dt * 4.5;
+
+    const topBound = 68;
+    if (this.x < 12) {
+      this.x = 12;
+      this.vx = Math.abs(this.vx);
+    } else if (this.x + this.w > width - 12) {
+      this.x = width - 12 - this.w;
+      this.vx = -Math.abs(this.vx);
+    }
+
+    if (this.y < topBound) {
+      this.y = topBound;
+      this.vy = Math.abs(this.vy);
+    } else if (this.y + this.h > height - 12) {
+      this.y = height - 12 - this.h;
+      this.vy = -Math.abs(this.vy);
+    }
+  }
+
+  collidesWith(engine) {
+    const cx = Math.max(this.x, Math.min(engine.x, this.x + this.w));
+    const cy = Math.max(this.y, Math.min(engine.y, this.y + this.h));
+    const dx = engine.x - cx;
+    const dy = engine.y - cy;
+    return dx * dx + dy * dy <= engine.radius * engine.radius;
+  }
+
+  render(ctx) {
+    const glow = 0.6 + Math.sin(this.pulse) * 0.25;
+    ctx.save();
+    ctx.fillStyle = "rgba(255, 46, 147, 0.22)";
+    ctx.strokeStyle = `rgba(255, 59, 92, ${glow})`;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "rgba(255, 46, 147, 0.75)";
+    ctx.shadowBlur = 14;
+
+    ctx.beginPath();
+    ctx.roundRect(this.x, this.y, this.w, this.h, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner hazard stripe
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255, 59, 92, 0.55)";
+    ctx.fillRect(this.x + 8, this.y + this.h * 0.5 - 1.5, this.w - 16, 3);
+    ctx.restore();
+  }
+}
+
 class CyberEngine {
   constructor() {
     this.x = 200;
@@ -507,6 +574,8 @@ class Game {
 
     this.background = new CyberBackground();
     this.engine = new CyberEngine();
+    this.blockers = [];
+    this.hitCooldown = 0;
     this.keys = new Set();
 
     this.ui = {
@@ -960,8 +1029,15 @@ class Game {
     this.ui.passwordInput.value = "";
     this._syncHud();
     this._analyzePassword();
+    this._spawnBlockers();
     this.setState(GameState.PLAYING);
     this._log(`[LEVEL] Advancing to Level ${this.level}!`, "info");
+  }
+
+  _spawnBlockers() {
+    const count = Math.min(8, 3 + this.level);
+    this.blockers = Array.from({ length: count }, () => new DigitalBlocker(this.width, this.height, this.level));
+    this.hitCooldown = 0;
   }
 
   start() {
@@ -977,6 +1053,7 @@ class Game {
     this._analyzePassword();
     this.keys.clear();
     this.engine.reset(this.width, this.height);
+    this._spawnBlockers();
     this.setState(GameState.PLAYING);
   }
 
@@ -1046,6 +1123,32 @@ class Game {
         }
       }
       this.engine.update(dt, this.keys, this.width, this.height);
+
+      if (this.hitCooldown > 0) this.hitCooldown -= dt;
+      for (const blocker of this.blockers) {
+        blocker.update(dt, this.width, this.height);
+        if (this.hitCooldown <= 0 && blocker.collidesWith(this.engine)) {
+          this.hitCooldown = 1.1;
+          this.integrity = Math.max(0, this.integrity - 15);
+          this._syncHud();
+          // Subtle knockback away from blocker center
+          const bx = blocker.x + blocker.w * 0.5;
+          const by = blocker.y + blocker.h * 0.5;
+          const dx = this.engine.x - bx || 1;
+          const dy = this.engine.y - by || 1;
+          const len = Math.hypot(dx, dy);
+          this.engine.vx = (dx / len) * 260;
+          this.engine.vy = (dy / len) * 260;
+          this._log("[ALERT] Hit a digital blocker! -15% integrity.", "err");
+          if (this.integrity <= 0) {
+            if (this.ui.failMessage) {
+              this.ui.failMessage.textContent = `Integrity depleted by digital blockers at Score ${this.score}. Try again!`;
+            }
+            this.setState(GameState.FAIL);
+            break;
+          }
+        }
+      }
     }
   }
 
@@ -1053,6 +1156,9 @@ class Game {
     this.ctx.clearRect(0, 0, this.width, this.height);
     this.background.render(this.ctx);
     if (this.state === GameState.PLAYING || this.state === GameState.PAUSED) {
+      for (const blocker of this.blockers) {
+        blocker.render(this.ctx);
+      }
       this.engine.render(this.ctx);
     }
   }
