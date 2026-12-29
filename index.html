@@ -3,42 +3,187 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Password Architect</title>
+  <title>Password Architect // Cyber Training Interface</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="game-container">
     <canvas id="game-canvas" aria-label="Password Architect Game Canvas"></canvas>
+    <div class="scanline-overlay" aria-hidden="true"></div>
 
-    <!-- HUD overlay shown during gameplay -->
+    <!-- Top Command Bar HUD -->
     <header id="hud" class="hud hidden">
-      <div class="hud-group">
-        <span class="hud-label">SECURITY LEVEL</span>
-        <span id="hud-level" class="hud-value">01</span>
+      <div class="hud-brand">
+        <span class="brand-dot"></span>
+        <span class="brand-title">PASSWORD <span class="accent-cyan">ARCHITECT</span></span>
       </div>
-      <div class="hud-group">
-        <span class="hud-label">ENTROPY SCORE</span>
-        <span id="hud-score" class="hud-value">0000</span>
-      </div>
-      <div class="hud-group">
-        <span class="hud-label">INTEGRITY</span>
-        <div class="integrity-bar">
-          <div id="hud-integrity" class="integrity-fill"></div>
+      <div class="hud-stats">
+        <div class="hud-group">
+          <span class="hud-label">SECURITY LEVEL</span>
+          <span id="hud-level" class="hud-value">01</span>
+        </div>
+        <div class="hud-group">
+          <span class="hud-label">ENTROPY SCORE</span>
+          <span id="hud-score" class="hud-value">0000</span>
+        </div>
+        <div class="hud-group">
+          <span class="hud-label">INTEGRITY</span>
+          <div class="integrity-bar">
+            <div id="hud-integrity" class="integrity-fill"></div>
+          </div>
         </div>
       </div>
-      <button id="btn-pause" class="hud-btn" type="button" title="Pause (Esc / P)">II</button>
+      <button id="btn-pause" class="hud-btn" type="button" title="Pause (Esc)">II</button>
     </header>
+
+    <!-- Futuristic Cybersecurity Training Workspace -->
+    <main id="training-ui" class="training-ui hidden">
+      <div class="workspace-grid">
+        <!-- Left Panel: Protocol / Mission Selector -->
+        <aside class="cyber-panel panel-left">
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+
+          <div class="panel-header">
+            <span class="panel-tag">MODULE // 01</span>
+            <h2 class="panel-title">TRAINING PROTOCOLS</h2>
+          </div>
+
+          <div class="protocol-list" role="tablist" aria-label="Training Protocols">
+            <button class="protocol-btn active" type="button" data-protocol="standard">
+              <span class="proto-name">STANDARD NODE</span>
+              <span class="proto-meta">MIN 10 CHARS • 50+ BITS</span>
+            </button>
+            <button class="protocol-btn" type="button" data-protocol="enterprise">
+              <span class="proto-name">ENTERPRISE CORE</span>
+              <span class="proto-meta">MIN 14 CHARS • 75+ BITS</span>
+            </button>
+            <button class="protocol-btn" type="button" data-protocol="quantum">
+              <span class="proto-name">QUANTUM VAULT</span>
+              <span class="proto-meta">MIN 18 CHARS • 100+ BITS</span>
+            </button>
+          </div>
+
+          <div class="checklist-block">
+            <div class="sub-label">REQUIRED VECTORS</div>
+            <ul id="rule-list" class="rule-list">
+              <li data-rule="length"><span class="rule-icon"></span>Minimum Length</li>
+              <li data-rule="upper"><span class="rule-icon"></span>Uppercase [A-Z]</li>
+              <li data-rule="lower"><span class="rule-icon"></span>Lowercase [a-z]</li>
+              <li data-rule="number"><span class="rule-icon"></span>Digits [0-9]</li>
+              <li data-rule="symbol"><span class="rule-icon"></span>Symbols [!@#*]</li>
+            </ul>
+          </div>
+        </aside>
+
+        <!-- Center Panel: Password Terminal -->
+        <section class="cyber-panel panel-center">
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+
+          <div class="panel-header">
+            <span class="panel-tag">TERMINAL // LIVE</span>
+            <span id="terminal-status" class="status-pill status-idle">AWAITING INPUT</span>
+          </div>
+
+          <div class="terminal-screen">
+            <div class="terminal-prompt">
+              <span class="prompt-user">root@architect</span><span class="prompt-sep">:</span><span class="prompt-path">~/vault</span><span class="prompt-sig">$</span>
+              <span class="prompt-cmd">forge_key --analyze</span>
+            </div>
+
+            <div class="input-wrapper">
+              <input
+                id="password-input"
+                type="password"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Enter passphrase to analyze..."
+                aria-label="Password Terminal Input"
+              />
+              <button id="btn-toggle-vis" class="icon-btn" type="button" title="Toggle Visibility">SHOW</button>
+            </div>
+
+            <div class="strength-section">
+              <div class="strength-meta">
+                <span class="sub-label">CIPHER STRENGTH</span>
+                <span id="strength-label" class="strength-label">UNRATED</span>
+              </div>
+              <div class="strength-track">
+                <div id="strength-fill" class="strength-fill"></div>
+              </div>
+            </div>
+
+            <div class="metrics-row">
+              <div class="metric-card">
+                <span class="metric-label">ENTROPY</span>
+                <span id="metric-entropy" class="metric-value">0.0 <small>bits</small></span>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">LENGTH</span>
+                <span id="metric-length" class="metric-value">0 <small>chars</small></span>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">EST. CRACK TIME</span>
+                <span id="metric-crack" class="metric-value">--</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="terminal-actions">
+            <button id="btn-generate" class="glow-btn glow-cyan" type="button">
+              AUTO-FORGE KEY
+            </button>
+            <button id="btn-verify" class="glow-btn glow-emerald" type="button">
+              VERIFY &amp; LOCK
+            </button>
+            <button id="btn-copy" class="glow-btn glow-violet" type="button">
+              COPY KEY
+            </button>
+          </div>
+        </section>
+
+        <!-- Right Panel: Telemetry & Live Security Log -->
+        <aside class="cyber-panel panel-right">
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+
+          <div class="panel-header">
+            <span class="panel-tag">TELEMETRY // 02</span>
+            <h2 class="panel-title">SECURITY LOG</h2>
+          </div>
+
+          <div class="telemetry-stats">
+            <div class="tele-item">
+              <span class="tele-label">KEYS VERIFIED</span>
+              <span id="tele-verified" class="tele-value">00</span>
+            </div>
+            <div class="tele-item">
+              <span class="tele-label">DEFENSE RATING</span>
+              <span id="tele-rating" class="tele-value">C-</span>
+            </div>
+          </div>
+
+          <div id="security-log" class="log-console" aria-live="polite">
+            <div class="log-entry info">[SYS] Training interface initialized.</div>
+            <div class="log-entry">[NET] Encryption grid synchronized.</div>
+          </div>
+        </aside>
+      </div>
+    </main>
 
     <!-- Title / Start Overlay -->
     <section id="overlay-menu" class="overlay">
       <div class="panel">
-        <div class="badge">SYSTEM READY // V0.1</div>
+        <span class="corner tl"></span><span class="corner tr"></span>
+        <span class="corner bl"></span><span class="corner br"></span>
+        <div class="badge">CYBER TRAINING LAB // V0.2</div>
         <h1 class="title">
           PASSWORD<br />
           <span class="title-accent">ARCHITECT</span>
         </h1>
         <p class="subtitle">
-          Construct unbreakable passkeys. Outsmart the intrusion grid.
+          Enter the futuristic training deck. Engineer high-entropy passkeys and defend your vault.
         </p>
         <div class="actions">
           <button id="btn-start" class="btn-primary" type="button">
@@ -55,6 +200,8 @@
     <!-- Pause Overlay -->
     <section id="overlay-pause" class="overlay hidden">
       <div class="panel panel-compact">
+        <span class="corner tl"></span><span class="corner tr"></span>
+        <span class="corner bl"></span><span class="corner br"></span>
         <div class="badge">SESSION PAUSED</div>
         <h2 class="pause-title">SYSTEM SUSPENDED</h2>
         <div class="actions">
