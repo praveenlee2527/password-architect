@@ -696,6 +696,18 @@ class Game {
       btnPause: document.getElementById("btn-pause"),
       btnMute: document.getElementById("btn-mute"),
       volumeSlider: document.getElementById("volume-slider"),
+      btnLevels: document.getElementById("btn-levels"),
+      btnInstructions: document.getElementById("btn-instructions"),
+      btnSettings: document.getElementById("btn-settings"),
+      instructionsOverlay: document.getElementById("overlay-instructions"),
+      levelsOverlay: document.getElementById("overlay-levels"),
+      settingsOverlay: document.getElementById("overlay-settings"),
+      btnCloseInstructions: document.getElementById("btn-close-instructions"),
+      btnCloseLevels: document.getElementById("btn-close-levels"),
+      btnCloseSettings: document.getElementById("btn-close-settings"),
+      levelPickBtns: document.querySelectorAll(".btn-level-pick"),
+      settingsVolume: document.getElementById("settings-volume"),
+      btnSettingsMute: document.getElementById("btn-settings-mute"),
       btnNextLevel: document.getElementById("btn-next-level"),
       btnRestartWin: document.getElementById("btn-restart-win"),
       btnRestartFail: document.getElementById("btn-restart-fail"),
@@ -766,13 +778,32 @@ class Game {
     this.ui.btnResume.addEventListener("click", () => this.resume());
     this.ui.btnMenu.addEventListener("click", () => this.toMenu());
     this.ui.btnPause.addEventListener("click", () => this.pause());
-    this.ui.btnMute.addEventListener("click", () => {
-      const muted = this.audio.toggleMute();
+    this.ui.btnLevels.addEventListener("click", () => this.ui.levelsOverlay.classList.remove("hidden"));
+    this.ui.btnInstructions.addEventListener("click", () => this.ui.instructionsOverlay.classList.remove("hidden"));
+    this.ui.btnSettings.addEventListener("click", () => this.ui.settingsOverlay.classList.remove("hidden"));
+    this.ui.btnCloseInstructions.addEventListener("click", () => this.ui.instructionsOverlay.classList.add("hidden"));
+    this.ui.btnCloseLevels.addEventListener("click", () => this.ui.levelsOverlay.classList.add("hidden"));
+    this.ui.btnCloseSettings.addEventListener("click", () => this.ui.settingsOverlay.classList.add("hidden"));
+    this.ui.levelPickBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const lvl = parseInt(btn.dataset.level, 10) || 1;
+        this.ui.levelsOverlay.classList.add("hidden");
+        this.start(lvl);
+      });
+    });
+    const syncMuteUI = (muted) => {
       this.ui.btnMute.textContent = muted ? "OFF" : "SFX";
-    });
-    this.ui.volumeSlider.addEventListener("input", (e) => {
-      this.audio.setVolume(parseFloat(e.target.value));
-    });
+      this.ui.btnSettingsMute.textContent = muted ? "AUDIO: OFF" : "AUDIO: ON";
+    };
+    this.ui.btnMute.addEventListener("click", () => syncMuteUI(this.audio.toggleMute()));
+    this.ui.btnSettingsMute.addEventListener("click", () => syncMuteUI(this.audio.toggleMute()));
+    const syncVolUI = (val) => {
+      this.audio.setVolume(val);
+      this.ui.volumeSlider.value = val;
+      this.ui.settingsVolume.value = val;
+    };
+    this.ui.volumeSlider.addEventListener("input", (e) => syncVolUI(parseFloat(e.target.value)));
+    this.ui.settingsVolume.addEventListener("input", (e) => syncVolUI(parseFloat(e.target.value)));
     this.ui.btnNextLevel.addEventListener("click", () => this.nextLevel());
     this.ui.btnRestartWin.addEventListener("click", () => this.start());
     this.ui.btnRestartFail.addEventListener("click", () => this.start());
@@ -1172,11 +1203,12 @@ class Game {
     this.hitCooldown = 0;
   }
 
-  start() {
-    this.level = 1;
+  start(selectedLevel = 1) {
+    this.level = selectedLevel;
     this.score = 0;
     this.integrity = 100;
-    this.timeRemaining = 90;
+    this.timeLimit = selectedLevel > 1 ? Math.max(45, 90 - (selectedLevel - 2) * 10) : 90;
+    this.timeRemaining = this.timeLimit;
     this.lowTimeWarned = false;
     this.verifiedCount = 0;
     this.challengeIndex = 0;
