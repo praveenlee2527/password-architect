@@ -17,6 +17,49 @@ const PROTOCOLS = Object.freeze({
   quantum: { label: "QUANTUM VAULT", minLength: 18, targetEntropy: 100 },
 });
 
+const CHALLENGES = Object.freeze([
+  {
+    name: "CHALLENGE 01",
+    minLength: 10,
+    minDigits: 1,
+    minSymbols: 1,
+    targetEntropy: 50,
+    extra: null,
+  },
+  {
+    name: "CHALLENGE 02",
+    minLength: 12,
+    minDigits: 1,
+    minSymbols: 1,
+    targetEntropy: 62,
+    extra: { id: "noSpaces", label: "No spaces allowed", test: (pw) => pw.length > 0 && !/\s/.test(pw) },
+  },
+  {
+    name: "CHALLENGE 03",
+    minLength: 12,
+    minDigits: 2,
+    minSymbols: 1,
+    targetEntropy: 68,
+    extra: { id: "twoDigits", label: "At least 2 digits [0-9]", test: (pw) => (pw.match(/[0-9]/g) || []).length >= 2 },
+  },
+  {
+    name: "CHALLENGE 04",
+    minLength: 14,
+    minDigits: 2,
+    minSymbols: 2,
+    targetEntropy: 78,
+    extra: { id: "twoSymbols", label: "At least 2 symbols [!@#]", test: (pw) => (pw.match(/[^A-Za-z0-9]/g) || []).length >= 2 },
+  },
+  {
+    name: "CHALLENGE 05",
+    minLength: 16,
+    minDigits: 2,
+    minSymbols: 2,
+    targetEntropy: 88,
+    extra: { id: "startsUpper", label: "Must start with uppercase", test: (pw) => /^[A-Z]/.test(pw) },
+  },
+]);
+
 class CyberBackground {
   constructor() {
     this.width = 0;
@@ -425,6 +468,7 @@ class Game {
     this.integrity = 100;
     this.verifiedCount = 0;
     this.activeProtocol = "standard";
+    this.challengeIndex = 0;
     this.rewardedPasswords = new Set();
 
     this.background = new CyberBackground();
@@ -446,8 +490,8 @@ class Game {
 
       // Terminal & Panels
       protocolBtns: document.querySelectorAll(".protocol-btn"),
-      ruleItems: document.querySelectorAll("#rule-list li"),
-      ruleLengthText: document.getElementById("rule-length-text"),
+      ruleList: document.getElementById("rule-list"),
+      challengeTitle: document.getElementById("challenge-title"),
       rulesProgress: document.getElementById("rules-progress"),
       builderBtns: document.querySelectorAll(".chip-btn"),
       paletteTabs: document.querySelectorAll(".palette-tab"),
@@ -546,24 +590,52 @@ class Game {
     this._analyzePassword();
   }
 
-  _evaluate(password) {
-    const proto = PROTOCOLS[this.activeProtocol];
-    const checks = {
-      length: password.length >= proto.minLength,
-      upper: /[A-Z]/.test(password),
-      lower: /[a-z]/.test(password),
-      number: /[0-9]/.test(password),
-      symbol: /[^A-Za-z0-9]/.test(password),
+  _getActiveRules() {
+    const ch = CHALLENGES[this.challengeIndex % CHALLENGES.length];
+    const loopBonus = Math.floor(this.challengeIndex / CHALLENGES.length) * 2;
+    const minLen = Math.max(PROTOCOLS[this.activeProtocol].minLength, ch.minLength + loopBonus);
+
+    const rules = [
+      { id: "length", label: `At least ${minLen} characters`, test: (pw) => pw.length >= minLen },
+      { id: "upper", label: "Include uppercase [A-Z]", test: (pw) => /[A-Z]/.test(pw) },
+      { id: "lower", label: "Include lowercase [a-z]", test: (pw) => /[a-z]/.test(pw) },
+      { id: "number", label: "Include digits [0-9]", test: (pw) => /[0-9]/.test(pw) },
+      { id: "symbol", label: "Include symbols [!@#$%^&*]", test: (pw) => /[^A-Za-z0-9]/.test(pw) },
+    ];
+    if (ch.extra) {
+      rules.push(ch.extra);
+    }
+    return {
+      name: `CHALLENGE ${String(this.challengeIndex + 1).padStart(2, "0")}`,
+      targetEntropy: ch.targetEntropy,
+      rules,
     };
+  }
+
+  _evaluate(password) {
+    const active = this._getActiveRules();
+    const results = active.rules.map((rule) => ({
+      ...rule,
+      passed: rule.test(password),
+    }));
 
     let pool = 0;
-    if (checks.lower) pool += 26;
-    if (checks.upper) pool += 26;
-    if (checks.number) pool += 10;
-    if (checks.symbol) pool += 32;
+    if (/[a-z]/.test(password)) pool += 26;
+    if (/[A-Z]/.test(password)) pool += 26;
+    if (/[0-9]/.test(password)) pool += 10;
+    if (/[^A-Za-z0-9]/.test(password)) pool += 32;
 
     const entropy = password.length > 0 && pool > 0 ? password.length * Math.log2(pool) : 0;
-    return { checks, entropy, target: proto.targetEntropy, allPassed: Object.values(checks).every(Boolean) };
+    const passedCount = results.filter((r) => r.passed).length;
+    return {
+      name: active.name,
+      results,
+      passedCount,
+      totalCount: results.length,
+      entropy,
+      target: active.targetEntropy,
+      allPassed: passedCount === results.length,
+    };
   }
 
   _formatCrackTime(entropy) {
@@ -636,22 +708,30 @@ class Game {
 
   _analyzePassword() {
     const password = this.ui.passwordInput.value;
-    const proto = PROTOCOLS[this.activeProtocol];
-    const { checks, entropy, target } = this._evaluate(password);
+    const { name, results, passedCount, totalCount, entropy, target, allPassed } = this._evaluate(password);
 
-    if (this.ui.ruleLengthText) {
-      this.ui.ruleLengthText.textContent = `At least ${proto.minLength} characters`;
+    if (this.ui.challengeTitle) {
+      this.ui.challengeTitle.textContent = `${name} // RULES`;
     }
 
-    let passedCount = 0;
-    this.ui.ruleItems.forEach((item) => {
-      const passed = Boolean(checks[item.dataset.rule]);
-      if (passed) passedCount += 1;
-      item.classList.toggle("pass", passed);
-    });
+    if (this.ui.ruleList) {
+      this.ui.ruleList.innerHTML = "";
+      for (const rule of results) {
+        const li = document.createElement("li");
+        if (rule.passed) li.classList.add("pass");
+        const icon = document.createElement("span");
+        icon.className = "rule-icon";
+        const text = document.createElement("span");
+        text.textContent = rule.label;
+        li.appendChild(icon);
+        li.appendChild(text);
+        this.ui.ruleList.appendChild(li);
+      }
+    }
+
     if (this.ui.rulesProgress) {
-      this.ui.rulesProgress.textContent = `${passedCount} / ${this.ui.ruleItems.length} MET`;
-      this.ui.rulesProgress.style.color = passedCount === this.ui.ruleItems.length ? "var(--emerald)" : "var(--cyan)";
+      this.ui.rulesProgress.textContent = `${passedCount} / ${totalCount} MET`;
+      this.ui.rulesProgress.style.color = allPassed ? "var(--emerald)" : "var(--cyan)";
     }
 
     this.ui.metricEntropy.innerHTML = `${entropy.toFixed(1)} <small>bits</small>`;
@@ -683,16 +763,22 @@ class Game {
       this.ui.terminalStatus.classList.add("status-strong");
     }
 
-    // Reward player automatically once per unique password that satisfies all requirements
-    if (passedCount === this.ui.ruleItems.length && !this.rewardedPasswords.has(password)) {
-      this.rewardedPasswords.add(password);
+    // Reward player and advance to the next challenge with updated rules
+    if (allPassed && !this.rewardedPasswords.has(`${this.challengeIndex}:${password}`)) {
+      this.rewardedPasswords.add(`${this.challengeIndex}:${password}`);
       const bonus = 50 + Math.round(entropy);
       this.score += bonus;
       this.verifiedCount += 1;
       this.level = 1 + Math.floor(this.verifiedCount / 2);
       this.integrity = Math.min(100, this.integrity + 5);
       this._syncHud();
-      this._log(`[REWARD] All 5 password rules met! +${bonus} bonus score.`, "ok");
+      this._log(`[CLEAR] ${name} complete! +${bonus} score.`, "ok");
+
+      // Advance to the next rule set while keeping the password for modification
+      this.challengeIndex += 1;
+      const next = this._getActiveRules();
+      this._log(`[UPDATE] New rules active: ${next.name}. Modify your key!`, "info");
+      this._analyzePassword();
     }
   }
 
@@ -787,6 +873,7 @@ class Game {
     this.score = 0;
     this.integrity = 100;
     this.verifiedCount = 0;
+    this.challengeIndex = 0;
     this.rewardedPasswords.clear();
     this.ui.passwordInput.value = "";
     this._syncHud();
