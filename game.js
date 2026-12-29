@@ -466,6 +466,7 @@ class Game {
     this.level = 1;
     this.score = 0;
     this.integrity = 100;
+    this.playTime = 0;
     this.verifiedCount = 0;
     this.activeProtocol = "standard";
     this.challengeIndex = 0;
@@ -479,6 +480,7 @@ class Game {
       hud: document.getElementById("hud"),
       hudLevel: document.getElementById("hud-level"),
       hudScore: document.getElementById("hud-score"),
+      hudTimer: document.getElementById("hud-timer"),
       hudIntegrity: document.getElementById("hud-integrity"),
       trainingUI: document.getElementById("training-ui"),
       menuOverlay: document.getElementById("overlay-menu"),
@@ -882,6 +884,7 @@ class Game {
     this.level = 1;
     this.score = 0;
     this.integrity = 100;
+    this.playTime = 0;
     this.verifiedCount = 0;
     this.challengeIndex = 0;
     this.rewardedPasswords.clear();
@@ -946,6 +949,12 @@ class Game {
       this.background.update(dt, this.elapsedTime);
     }
     if (this.state === GameState.PLAYING) {
+      this.playTime += dt;
+      if (this.ui.hudTimer) {
+        const mins = String(Math.floor(this.playTime / 60)).padStart(2, "0");
+        const secs = String(Math.floor(this.playTime % 60)).padStart(2, "0");
+        this.ui.hudTimer.textContent = `${mins}:${secs}`;
+      }
       this.engine.update(dt, this.keys, this.width, this.height);
     }
   }
