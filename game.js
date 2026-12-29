@@ -9,6 +9,8 @@ const GameState = Object.freeze({
   MENU: "menu",
   PLAYING: "playing",
   PAUSED: "paused",
+  SUCCESS: "success",
+  FAIL: "fail",
 });
 
 const PROTOCOLS = Object.freeze({
@@ -485,10 +487,17 @@ class Game {
       trainingUI: document.getElementById("training-ui"),
       menuOverlay: document.getElementById("overlay-menu"),
       pauseOverlay: document.getElementById("overlay-pause"),
+      successOverlay: document.getElementById("overlay-success"),
+      failOverlay: document.getElementById("overlay-fail"),
+      successMessage: document.getElementById("success-message"),
+      failMessage: document.getElementById("fail-message"),
       btnStart: document.getElementById("btn-start"),
       btnResume: document.getElementById("btn-resume"),
       btnMenu: document.getElementById("btn-menu"),
       btnPause: document.getElementById("btn-pause"),
+      btnNextLevel: document.getElementById("btn-next-level"),
+      btnRestartWin: document.getElementById("btn-restart-win"),
+      btnRestartFail: document.getElementById("btn-restart-fail"),
 
       // Terminal & Panels
       protocolBtns: document.querySelectorAll(".protocol-btn"),
@@ -556,6 +565,9 @@ class Game {
     this.ui.btnResume.addEventListener("click", () => this.resume());
     this.ui.btnMenu.addEventListener("click", () => this.toMenu());
     this.ui.btnPause.addEventListener("click", () => this.pause());
+    this.ui.btnNextLevel.addEventListener("click", () => this.nextLevel());
+    this.ui.btnRestartWin.addEventListener("click", () => this.start());
+    this.ui.btnRestartFail.addEventListener("click", () => this.start());
 
     this.ui.protocolBtns.forEach((btn) => {
       btn.addEventListener("click", () => this._selectProtocol(btn.dataset.protocol));
@@ -802,8 +814,15 @@ class Game {
       this._syncHud(true);
       this._log(`[BONUS] ${name} complete! +${bonus} bonus pts.`, "ok");
 
-      // Advance to the next rule set while keeping the password for modification
+      // Advance to the next rule set, or show Success screen when all 5 challenges are cleared
       this.challengeIndex += 1;
+      if (this.challengeIndex > 0 && this.challengeIndex % CHALLENGES.length === 0) {
+        if (this.ui.successMessage) {
+          this.ui.successMessage.textContent = `All ${CHALLENGES.length} challenges cleared! Score: ${this.score}. Ready for the next level?`;
+        }
+        this.setState(GameState.SUCCESS);
+        return;
+      }
       const next = this._getActiveRules();
       this._log(`[UPDATE] New rules active: ${next.name}. Modify your key!`, "info");
       this._analyzePassword();
@@ -848,6 +867,12 @@ class Game {
       this.integrity = Math.max(0, this.integrity - 10);
       this._syncHud();
       this._log(`[FAIL] Key below ${PROTOCOLS[this.activeProtocol].label} threshold.`, "err");
+      if (this.integrity <= 0) {
+        if (this.ui.failMessage) {
+          this.ui.failMessage.textContent = `Integrity depleted at Score ${this.score}. Review the password rules and restart!`;
+        }
+        this.setState(GameState.FAIL);
+      }
     }
   }
 
@@ -892,8 +917,20 @@ class Game {
     this.state = nextState;
     this.ui.menuOverlay.classList.toggle("hidden", nextState !== GameState.MENU);
     this.ui.pauseOverlay.classList.toggle("hidden", nextState !== GameState.PAUSED);
+    this.ui.successOverlay.classList.toggle("hidden", nextState !== GameState.SUCCESS);
+    this.ui.failOverlay.classList.toggle("hidden", nextState !== GameState.FAIL);
     this.ui.hud.classList.toggle("hidden", nextState === GameState.MENU);
     this.ui.trainingUI.classList.toggle("hidden", nextState === GameState.MENU);
+  }
+
+  nextLevel() {
+    this.level += 1;
+    this.integrity = 100;
+    this.ui.passwordInput.value = "";
+    this._syncHud();
+    this._analyzePassword();
+    this.setState(GameState.PLAYING);
+    this._log(`[LEVEL] Advancing to Level ${this.level}!`, "info");
   }
 
   start() {

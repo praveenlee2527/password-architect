@@ -235,6 +235,39 @@
         </div>
       </div>
     </section>
+
+    <!-- Success Screen -->
+    <section id="overlay-success" class="overlay hidden">
+      <div class="panel panel-compact">
+        <span class="corner tl"></span><span class="corner tr"></span>
+        <span class="corner bl"></span><span class="corner br"></span>
+        <div class="badge">ALL CHALLENGES CLEARED</div>
+        <h2 class="pause-title accent-cyan">MISSION ACCOMPLISHED</h2>
+        <p id="success-message" class="subtitle">
+          Outstanding work, Architect! You satisfied every password security rule.
+        </p>
+        <div class="actions">
+          <button id="btn-next-level" class="btn-primary" type="button">NEXT LEVEL</button>
+          <button id="btn-restart-win" class="btn-secondary" type="button">RESTART</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Failure Screen -->
+    <section id="overlay-fail" class="overlay hidden">
+      <div class="panel panel-compact">
+        <span class="corner tl"></span><span class="corner tr"></span>
+        <span class="corner bl"></span><span class="corner br"></span>
+        <div class="badge" style="color: var(--danger); border-color: rgba(255,59,92,0.45); background: rgba(255,59,92,0.1);">INTEGRITY DEPLETED</div>
+        <h2 class="pause-title" style="color: var(--danger);">SYSTEM BREACHED</h2>
+        <p id="fail-message" class="subtitle">
+          Your vault integrity reached zero. Review the password rules and try again!
+        </p>
+        <div class="actions">
+          <button id="btn-restart-fail" class="btn-primary" type="button">RESTART</button>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script src="game.js"></script>
