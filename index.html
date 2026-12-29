@@ -65,13 +65,16 @@
           </div>
 
           <div class="checklist-block">
-            <div class="sub-label">REQUIRED VECTORS</div>
+            <div class="rules-header">
+              <span class="sub-label">PASSWORD RULES</span>
+              <span id="rules-progress" class="rules-progress">0 / 5 MET</span>
+            </div>
             <ul id="rule-list" class="rule-list">
-              <li data-rule="length"><span class="rule-icon"></span>Minimum Length</li>
-              <li data-rule="upper"><span class="rule-icon"></span>Uppercase [A-Z]</li>
-              <li data-rule="lower"><span class="rule-icon"></span>Lowercase [a-z]</li>
-              <li data-rule="number"><span class="rule-icon"></span>Digits [0-9]</li>
-              <li data-rule="symbol"><span class="rule-icon"></span>Symbols [!@#*]</li>
+              <li data-rule="length"><span class="rule-icon"></span><span id="rule-length-text">At least 10 characters</span></li>
+              <li data-rule="upper"><span class="rule-icon"></span>Include uppercase [A-Z]</li>
+              <li data-rule="lower"><span class="rule-icon"></span>Include lowercase [a-z]</li>
+              <li data-rule="number"><span class="rule-icon"></span>Include digits [0-9]</li>
+              <li data-rule="symbol"><span class="rule-icon"></span>Include symbols [!@#$%^&amp;*]</li>
             </ul>
           </div>
         </aside>
@@ -98,10 +101,19 @@
                 type="password"
                 autocomplete="off"
                 spellcheck="false"
-                placeholder="Enter passphrase to analyze..."
+                placeholder="Type or build a password below..."
                 aria-label="Password Terminal Input"
               />
               <button id="btn-toggle-vis" class="icon-btn" type="button" title="Toggle Visibility">SHOW</button>
+            </div>
+
+            <div class="builder-toolbar" aria-label="Interactive Password Builder">
+              <button class="chip-btn" type="button" data-build="upper">+ UPPER</button>
+              <button class="chip-btn" type="button" data-build="lower">+ LOWER</button>
+              <button class="chip-btn" type="button" data-build="number">+ DIGIT</button>
+              <button class="chip-btn" type="button" data-build="symbol">+ SYMBOL</button>
+              <button class="chip-btn chip-util" type="button" data-build="backspace">DEL</button>
+              <button class="chip-btn chip-danger" type="button" data-build="clear">CLEAR</button>
             </div>
 
             <div class="strength-section">

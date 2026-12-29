@@ -446,6 +446,9 @@ class Game {
       // Terminal & Panels
       protocolBtns: document.querySelectorAll(".protocol-btn"),
       ruleItems: document.querySelectorAll("#rule-list li"),
+      ruleLengthText: document.getElementById("rule-length-text"),
+      rulesProgress: document.getElementById("rules-progress"),
+      builderBtns: document.querySelectorAll(".chip-btn"),
       passwordInput: document.getElementById("password-input"),
       btnToggleVis: document.getElementById("btn-toggle-vis"),
       btnGenerate: document.getElementById("btn-generate"),
@@ -508,6 +511,10 @@ class Game {
       btn.addEventListener("click", () => this._selectProtocol(btn.dataset.protocol));
     });
 
+    this.ui.builderBtns.forEach((btn) => {
+      btn.addEventListener("click", () => this._applyBuilderAction(btn.dataset.build));
+    });
+
     this.ui.passwordInput.addEventListener("input", () => this._analyzePassword());
 
     this.ui.btnToggleVis.addEventListener("click", () => {
@@ -564,13 +571,50 @@ class Game {
     return `${(years / 1e6).toFixed(1)}M yrs`;
   }
 
+  _applyBuilderAction(action) {
+    const pools = {
+      upper: "ABCDEFGHJKLMNPQRSTUVWXYZ",
+      lower: "abcdefghijkmnpqrstuvwxyz",
+      number: "0123456789",
+      symbol: "!@#$%^&*_-+=",
+    };
+    const input = this.ui.passwordInput;
+
+    if (action === "clear") {
+      input.value = "";
+      this._log("[TERM] Terminal buffer cleared.", "info");
+    } else if (action === "backspace") {
+      input.value = input.value.slice(0, -1);
+    } else if (pools[action]) {
+      const pool = pools[action];
+      const idx = crypto.getRandomValues(new Uint32Array(1))[0] % pool.length;
+      input.value += pool[idx];
+      input.type = "text";
+      this.ui.btnToggleVis.textContent = "HIDE";
+    }
+
+    this._analyzePassword();
+  }
+
   _analyzePassword() {
     const password = this.ui.passwordInput.value;
+    const proto = PROTOCOLS[this.activeProtocol];
     const { checks, entropy, target } = this._evaluate(password);
 
+    if (this.ui.ruleLengthText) {
+      this.ui.ruleLengthText.textContent = `At least ${proto.minLength} characters`;
+    }
+
+    let passedCount = 0;
     this.ui.ruleItems.forEach((item) => {
-      item.classList.toggle("pass", Boolean(checks[item.dataset.rule]));
+      const passed = Boolean(checks[item.dataset.rule]);
+      if (passed) passedCount += 1;
+      item.classList.toggle("pass", passed);
     });
+    if (this.ui.rulesProgress) {
+      this.ui.rulesProgress.textContent = `${passedCount} / ${this.ui.ruleItems.length} MET`;
+      this.ui.rulesProgress.style.color = passedCount === this.ui.ruleItems.length ? "var(--emerald)" : "var(--cyan)";
+    }
 
     this.ui.metricEntropy.innerHTML = `${entropy.toFixed(1)} <small>bits</small>`;
     this.ui.metricLength.innerHTML = `${password.length} <small>chars</small>`;

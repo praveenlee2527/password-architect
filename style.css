@@ -302,6 +302,70 @@ body {
   gap: 0.65rem;
 }
 
+.rules-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rules-progress {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--cyan);
+}
+
+.builder-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.chip-btn {
+  padding: 0.36rem 0.62rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--cyan);
+  background: rgba(0, 240, 255, 0.07);
+  border: 1px solid rgba(0, 240, 255, 0.3);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+
+.chip-btn:hover {
+  background: rgba(0, 240, 255, 0.18);
+  border-color: var(--cyan);
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.32);
+  transform: translateY(-1px);
+}
+
+.chip-btn.chip-util {
+  color: var(--amber);
+  background: rgba(255, 184, 0, 0.07);
+  border-color: rgba(255, 184, 0, 0.35);
+}
+
+.chip-btn.chip-util:hover {
+  background: rgba(255, 184, 0, 0.18);
+  box-shadow: 0 0 12px rgba(255, 184, 0, 0.3);
+}
+
+.chip-btn.chip-danger {
+  color: var(--danger);
+  background: rgba(255, 59, 92, 0.07);
+  border-color: rgba(255, 59, 92, 0.35);
+}
+
+.chip-btn.chip-danger:hover {
+  background: rgba(255, 59, 92, 0.18);
+  box-shadow: 0 0 12px rgba(255, 59, 92, 0.3);
+}
+
 .rule-list {
   list-style: none;
   display: flex;
