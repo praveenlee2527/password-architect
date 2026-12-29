@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Password Architect</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" aria-label="Password Architect Game Canvas"></canvas>
+
+    <!-- HUD overlay shown during gameplay -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-group">
+        <span class="hud-label">SECURITY LEVEL</span>
+        <span id="hud-level" class="hud-value">01</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">ENTROPY SCORE</span>
+        <span id="hud-score" class="hud-value">0000</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">INTEGRITY</span>
+        <div class="integrity-bar">
+          <div id="hud-integrity" class="integrity-fill"></div>
+        </div>
+      </div>
+      <button id="btn-pause" class="hud-btn" type="button" title="Pause (Esc / P)">II</button>
+    </header>
+
+    <!-- Title / Start Overlay -->
+    <section id="overlay-menu" class="overlay">
+      <div class="panel">
+        <div class="badge">SYSTEM READY // V0.1</div>
+        <h1 class="title">
+          PASSWORD<br />
+          <span class="title-accent">ARCHITECT</span>
+        </h1>
+        <p class="subtitle">
+          Construct unbreakable passkeys. Outsmart the intrusion grid.
+        </p>
+        <div class="actions">
+          <button id="btn-start" class="btn-primary" type="button">
+            INITIALIZE SYSTEM
+          </button>
+        </div>
+        <div class="status-line">
+          <span class="dot"></span>
+          <span>PRESS ENTER OR CLICK TO BEGIN</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="overlay-pause" class="overlay hidden">
+      <div class="panel panel-compact">
+        <div class="badge">SESSION PAUSED</div>
+        <h2 class="pause-title">SYSTEM SUSPENDED</h2>
+        <div class="actions">
+          <button id="btn-resume" class="btn-primary" type="button">RESUME</button>
+          <button id="btn-menu" class="btn-secondary" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
