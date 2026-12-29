@@ -425,6 +425,7 @@ class Game {
     this.integrity = 100;
     this.verifiedCount = 0;
     this.activeProtocol = "standard";
+    this.rewardedPasswords = new Set();
 
     this.background = new CyberBackground();
     this.engine = new CyberEngine();
@@ -626,19 +627,35 @@ class Game {
     this.ui.terminalStatus.className = "status-pill";
     if (!password) {
       this.ui.strengthLabel.textContent = "UNRATED";
+      this.ui.strengthLabel.style.color = "var(--text-muted)";
       this.ui.terminalStatus.textContent = "AWAITING INPUT";
     } else if (pct < 45) {
-      this.ui.strengthLabel.textContent = "CRITICAL";
-      this.ui.terminalStatus.textContent = "VULNERABLE";
+      this.ui.strengthLabel.textContent = "WEAK";
+      this.ui.strengthLabel.style.color = "var(--danger)";
+      this.ui.terminalStatus.textContent = "WEAK";
       this.ui.terminalStatus.classList.add("status-weak");
     } else if (pct < 90) {
-      this.ui.strengthLabel.textContent = "MODERATE";
-      this.ui.terminalStatus.textContent = "PARTIAL SHIELD";
+      this.ui.strengthLabel.textContent = "MEDIUM";
+      this.ui.strengthLabel.style.color = "var(--amber)";
+      this.ui.terminalStatus.textContent = "MEDIUM";
       this.ui.terminalStatus.classList.add("status-mid");
     } else {
-      this.ui.strengthLabel.textContent = "FORTRESS";
-      this.ui.terminalStatus.textContent = "READY TO LOCK";
+      this.ui.strengthLabel.textContent = "STRONG";
+      this.ui.strengthLabel.style.color = "var(--emerald)";
+      this.ui.terminalStatus.textContent = "STRONG";
       this.ui.terminalStatus.classList.add("status-strong");
+    }
+
+    // Reward player automatically once per unique password that satisfies all requirements
+    if (passedCount === this.ui.ruleItems.length && !this.rewardedPasswords.has(password)) {
+      this.rewardedPasswords.add(password);
+      const bonus = 50 + Math.round(entropy);
+      this.score += bonus;
+      this.verifiedCount += 1;
+      this.level = 1 + Math.floor(this.verifiedCount / 2);
+      this.integrity = Math.min(100, this.integrity + 5);
+      this._syncHud();
+      this._log(`[REWARD] All 5 password rules met! +${bonus} bonus score.`, "ok");
     }
   }
 
@@ -733,6 +750,7 @@ class Game {
     this.score = 0;
     this.integrity = 100;
     this.verifiedCount = 0;
+    this.rewardedPasswords.clear();
     this.ui.passwordInput.value = "";
     this._syncHud();
     this._analyzePassword();
