@@ -383,6 +383,24 @@ body {
   transition: color 0.2s;
 }
 
+.rule-list li::after {
+  content: "WAIT";
+  margin-left: auto;
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  padding: 0.12rem 0.4rem;
+  border-radius: 3px;
+  color: var(--text-muted);
+  border: 1px solid rgba(127, 148, 189, 0.28);
+}
+
+.rule-list li.pass::after {
+  content: "PASS";
+  color: var(--emerald);
+  border-color: rgba(0, 255, 157, 0.45);
+  background: rgba(0, 255, 157, 0.1);
+}
+
 .rule-icon {
   width: 10px;
   height: 10px;
