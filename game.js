@@ -60,6 +60,37 @@ const CHALLENGES = Object.freeze([
     targetEntropy: 88,
     extra: { id: "startsUpper", label: "Must start with uppercase", test: (pw) => /^[A-Z]/.test(pw) },
   },
+  {
+    name: "CHALLENGE 06",
+    minLength: 16,
+    minDigits: 2,
+    minSymbols: 2,
+    targetEntropy: 92,
+    extra: { id: "noRepeats", label: "No repeated adjacent chars", test: (pw) => pw.length > 0 && !/(.)\1/.test(pw) },
+  },
+  {
+    name: "CHALLENGE 07",
+    minLength: 18,
+    minDigits: 2,
+    minSymbols: 2,
+    targetEntropy: 98,
+    extra: { id: "endsSymbol", label: "Must end with a symbol", test: (pw) => /[^A-Za-z0-9]$/.test(pw) },
+  },
+  {
+    name: "CHALLENGE 08",
+    minLength: 20,
+    minDigits: 3,
+    minSymbols: 3,
+    targetEntropy: 110,
+    extra: {
+      id: "zeroTrust",
+      label: "3+ digits, 3+ symbols, no spaces",
+      test: (pw) =>
+        !/\s/.test(pw) &&
+        (pw.match(/[0-9]/g) || []).length >= 3 &&
+        (pw.match(/[^A-Za-z0-9]/g) || []).length >= 3,
+    },
+  },
 ]);
 
 class CyberBackground {
