@@ -966,9 +966,20 @@ class Game {
       this._syncHud();
       this._log(`[LOCK] Key verified! +${gained} entropy score.`, "ok");
     } else {
+      const missing = results.filter((r) => !r.passed).map((r) => r.label);
+      const wrapper = this.ui.passwordInput.closest(".input-wrapper");
+      if (wrapper) {
+        wrapper.classList.remove("input-shake");
+        void wrapper.offsetWidth;
+        wrapper.classList.add("input-shake");
+        setTimeout(() => wrapper.classList.remove("input-shake"), 320);
+      }
       this.integrity = Math.max(0, this.integrity - 10);
       this._syncHud();
-      this._log(`[FAIL] Key below ${PROTOCOLS[this.activeProtocol].label} threshold.`, "err");
+      this._log(
+        `[FAIL] Missing: ${missing.length ? missing.join(", ") : `Entropy below ${target} bits`}.`,
+        "err"
+      );
       if (this.integrity <= 0) {
         if (this.ui.failMessage) {
           this.ui.failMessage.textContent = `Integrity depleted at Score ${this.score}. Review the password rules and restart!`;
