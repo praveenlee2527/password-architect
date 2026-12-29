@@ -125,6 +125,13 @@ body {
   font-weight: 700;
   color: var(--cyan);
   text-shadow: 0 0 12px rgba(0, 240, 255, 0.45);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.hud-value.score-pop {
+  color: var(--emerald);
+  text-shadow: 0 0 18px rgba(0, 255, 157, 0.85);
+  transform: scale(1.18);
 }
 
 .integrity-bar {

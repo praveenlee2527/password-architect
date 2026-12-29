@@ -761,18 +761,28 @@ class Game {
       this.ui.strengthLabel.style.color = "var(--emerald)";
       this.ui.terminalStatus.textContent = "STRONG";
       this.ui.terminalStatus.classList.add("status-strong");
+
+      // Award points for creating a STRONG password (once per unique strong password)
+      const strongKey = `strong:${password}`;
+      if (!this.rewardedPasswords.has(strongKey)) {
+        this.rewardedPasswords.add(strongKey);
+        const strongPts = 40;
+        this.score += strongPts;
+        this._syncHud(true);
+        this._log(`[SCORE] Strong password forged! +${strongPts} pts.`, "ok");
+      }
     }
 
-    // Reward player and advance to the next challenge with updated rules
+    // Bonus points for completing the current challenge correctly
     if (allPassed && !this.rewardedPasswords.has(`${this.challengeIndex}:${password}`)) {
       this.rewardedPasswords.add(`${this.challengeIndex}:${password}`);
-      const bonus = 50 + Math.round(entropy);
+      const bonus = 100 + Math.round(entropy);
       this.score += bonus;
       this.verifiedCount += 1;
       this.level = 1 + Math.floor(this.verifiedCount / 2);
       this.integrity = Math.min(100, this.integrity + 5);
-      this._syncHud();
-      this._log(`[CLEAR] ${name} complete! +${bonus} score.`, "ok");
+      this._syncHud(true);
+      this._log(`[BONUS] ${name} complete! +${bonus} bonus pts.`, "ok");
 
       // Advance to the next rule set while keeping the password for modification
       this.challengeIndex += 1;
@@ -899,9 +909,15 @@ class Game {
     this.setState(GameState.MENU);
   }
 
-  _syncHud() {
+  _syncHud(animateScore = false) {
     this.ui.hudLevel.textContent = String(this.level).padStart(2, "0");
     this.ui.hudScore.textContent = String(this.score).padStart(4, "0");
+    if (animateScore) {
+      this.ui.hudScore.classList.remove("score-pop");
+      void this.ui.hudScore.offsetWidth;
+      this.ui.hudScore.classList.add("score-pop");
+      setTimeout(() => this.ui.hudScore.classList.remove("score-pop"), 320);
+    }
     this.ui.hudIntegrity.style.width = `${Math.max(0, Math.min(100, this.integrity))}%`;
     this.ui.teleVerified.textContent = String(this.verifiedCount).padStart(2, "0");
 
