@@ -450,6 +450,8 @@ class Game {
       ruleLengthText: document.getElementById("rule-length-text"),
       rulesProgress: document.getElementById("rules-progress"),
       builderBtns: document.querySelectorAll(".chip-btn"),
+      paletteTabs: document.querySelectorAll(".palette-tab"),
+      paletteKeys: document.getElementById("palette-keys"),
       passwordInput: document.getElementById("password-input"),
       btnToggleVis: document.getElementById("btn-toggle-vis"),
       btnGenerate: document.getElementById("btn-generate"),
@@ -516,6 +518,11 @@ class Game {
       btn.addEventListener("click", () => this._applyBuilderAction(btn.dataset.build));
     });
 
+    this.ui.paletteTabs.forEach((tab) => {
+      tab.addEventListener("click", () => this._renderPalette(tab.dataset.cat));
+    });
+    this._renderPalette("upper");
+
     this.ui.passwordInput.addEventListener("input", () => this._analyzePassword());
 
     this.ui.btnToggleVis.addEventListener("click", () => {
@@ -570,6 +577,36 @@ class Game {
     const years = seconds / 31536000;
     if (years < 1e6) return `${Math.round(years)} yrs`;
     return `${(years / 1e6).toFixed(1)}M yrs`;
+  }
+
+  _renderPalette(category) {
+    const sets = {
+      upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+      lower: "abcdefghijklmnopqrstuvwxyz",
+      number: "0123456789",
+      symbol: "!@#$%^&*_-+=?~",
+    };
+    const chars = sets[category] || sets.upper;
+
+    this.ui.paletteTabs.forEach((tab) => {
+      tab.classList.toggle("active", tab.dataset.cat === category);
+    });
+
+    this.ui.paletteKeys.innerHTML = "";
+    for (const ch of chars) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "key-btn";
+      btn.textContent = ch;
+      btn.title = `Append '${ch}'`;
+      btn.addEventListener("click", () => {
+        this.ui.passwordInput.value += ch;
+        this.ui.passwordInput.type = "text";
+        this.ui.btnToggleVis.textContent = "HIDE";
+        this._analyzePassword();
+      });
+      this.ui.paletteKeys.appendChild(btn);
+    }
   }
 
   _applyBuilderAction(action) {
