@@ -177,6 +177,18 @@ body {
   transform: translateY(-1px);
 }
 
+.hud-audio {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.volume-slider {
+  width: 78px;
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
+
 /* Futuristic Training Workspace */
 .training-ui {
   position: absolute;

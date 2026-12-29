@@ -93,6 +93,102 @@ const CHALLENGES = Object.freeze([
   },
 ]);
 
+class CyberAudio {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.volume = 0.5;
+    this.muted = false;
+    this.musicTimer = null;
+    this.step = 0;
+  }
+
+  _ensureContext() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return false;
+      this.ctx = new AudioCtx();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : this.volume;
+      this.master.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+    return true;
+  }
+
+  setVolume(val) {
+    this.volume = Math.max(0, Math.min(1, val));
+    if (this.master) {
+      this.master.gain.value = this.muted ? 0 : this.volume;
+    }
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.master) {
+      this.master.gain.value = this.muted ? 0 : this.volume;
+    }
+    return this.muted;
+  }
+
+  _tone(freq, duration, type = "sine", gainVal = 0.14, delay = 0) {
+    if (this.muted || !this._ensureContext()) return;
+    const now = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(gainVal, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain);
+    gain.connect(this.master);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  playKey() {
+    this._tone(520 + Math.random() * 140, 0.045, "triangle", 0.07);
+  }
+
+  playNotify() {
+    this._tone(740, 0.09, "sine", 0.09, 0);
+    this._tone(980, 0.12, "sine", 0.08, 0.07);
+  }
+
+  playSuccess() {
+    this._tone(523.25, 0.12, "triangle", 0.12, 0);
+    this._tone(659.25, 0.12, "triangle", 0.12, 0.08);
+    this._tone(783.99, 0.22, "triangle", 0.13, 0.16);
+  }
+
+  playFail() {
+    this._tone(190, 0.18, "sawtooth", 0.1, 0);
+    this._tone(135, 0.24, "sawtooth", 0.1, 0.1);
+  }
+
+  playLevelComplete() {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((n, i) => this._tone(n, 0.22, "triangle", 0.13, i * 0.1));
+  }
+
+  startMusic() {
+    if (this.musicTimer || !this._ensureContext()) return;
+    const bass = [65.41, 65.41, 77.78, 87.31, 65.41, 98.0, 87.31, 77.78];
+    this.musicTimer = setInterval(() => {
+      if (this.muted || !this.ctx || this.ctx.state !== "running") return;
+      const freq = bass[this.step % bass.length];
+      this._tone(freq, 0.38, "sine", 0.045);
+      if (this.step % 4 === 0) {
+        this._tone(freq * 4, 0.55, "triangle", 0.02);
+      }
+      this.step += 1;
+    }, 420);
+  }
+}
+
 class CyberBackground {
   constructor() {
     this.width = 0;
@@ -575,6 +671,7 @@ class Game {
     this.rewardedPasswords = new Set();
 
     this.background = new CyberBackground();
+    this.audio = new CyberAudio();
     this.engine = new CyberEngine();
     this.blockers = [];
     this.hitCooldown = 0;
@@ -597,6 +694,8 @@ class Game {
       btnResume: document.getElementById("btn-resume"),
       btnMenu: document.getElementById("btn-menu"),
       btnPause: document.getElementById("btn-pause"),
+      btnMute: document.getElementById("btn-mute"),
+      volumeSlider: document.getElementById("volume-slider"),
       btnNextLevel: document.getElementById("btn-next-level"),
       btnRestartWin: document.getElementById("btn-restart-win"),
       btnRestartFail: document.getElementById("btn-restart-fail"),
@@ -667,6 +766,13 @@ class Game {
     this.ui.btnResume.addEventListener("click", () => this.resume());
     this.ui.btnMenu.addEventListener("click", () => this.toMenu());
     this.ui.btnPause.addEventListener("click", () => this.pause());
+    this.ui.btnMute.addEventListener("click", () => {
+      const muted = this.audio.toggleMute();
+      this.ui.btnMute.textContent = muted ? "OFF" : "SFX";
+    });
+    this.ui.volumeSlider.addEventListener("input", (e) => {
+      this.audio.setVolume(parseFloat(e.target.value));
+    });
     this.ui.btnNextLevel.addEventListener("click", () => this.nextLevel());
     this.ui.btnRestartWin.addEventListener("click", () => this.start());
     this.ui.btnRestartFail.addEventListener("click", () => this.start());
@@ -684,7 +790,10 @@ class Game {
     });
     this._renderPalette("upper");
 
-    this.ui.passwordInput.addEventListener("input", () => this._analyzePassword());
+    this.ui.passwordInput.addEventListener("input", () => {
+      this.audio.playKey();
+      this._analyzePassword();
+    });
 
     this.ui.btnToggleVis.addEventListener("click", () => {
       const isHidden = this.ui.passwordInput.type === "password";
@@ -789,6 +898,7 @@ class Game {
       btn.textContent = ch;
       btn.title = `Append '${ch}'`;
       btn.addEventListener("click", () => {
+        this.audio.playKey();
         this.ui.passwordInput.value += ch;
         this.ui.passwordInput.type = "text";
         this.ui.btnToggleVis.textContent = "HIDE";
@@ -922,9 +1032,11 @@ class Game {
         if (this.ui.successMessage) {
           this.ui.successMessage.textContent = `All ${CHALLENGES.length} challenges cleared! Score: ${this.score}. Ready for the next level?`;
         }
+        this.audio.playLevelComplete();
         this.setState(GameState.SUCCESS);
         return;
       }
+      this.audio.playSuccess();
       const next = this._getActiveRules();
       this._log(`[UPDATE] New rules active: ${next.name}. Modify your key!`, "info");
       this._analyzePassword();
@@ -964,6 +1076,7 @@ class Game {
       this.level = 1 + Math.floor(this.verifiedCount / 2);
       this.integrity = Math.min(100, this.integrity + 8);
       this._syncHud();
+      this.audio.playFail();
       this._log(`[LOCK] Key verified! +${gained} entropy score.`, "ok");
     } else {
       const missing = results.filter((r) => !r.passed).map((r) => r.label);
@@ -976,6 +1089,7 @@ class Game {
       }
       this.integrity = Math.max(0, this.integrity - 10);
       this._syncHud();
+      this.audio.playFail();
       this._log(
         `[FAIL] Missing: ${missing.length ? missing.join(", ") : `Entropy below ${target} bits`}.`,
         "err"
@@ -1047,6 +1161,8 @@ class Game {
     this._analyzePassword();
     this._spawnBlockers();
     this.setState(GameState.PLAYING);
+    this.audio.startMusic();
+    this.audio.playNotify();
     this._log(`[LEVEL] Advancing to Level ${this.level}! Countdown: ${this.timeLimit}s.`, "info");
   }
 
@@ -1072,6 +1188,8 @@ class Game {
     this.engine.reset(this.width, this.height);
     this._spawnBlockers();
     this.setState(GameState.PLAYING);
+    this.audio.startMusic();
+    this.audio.playNotify();
   }
 
   pause() {
@@ -1083,6 +1201,8 @@ class Game {
   resume() {
     if (this.state === GameState.PAUSED) {
       this.setState(GameState.PLAYING);
+    this.audio.startMusic();
+    this.audio.playNotify();
     }
   }
 
@@ -1161,6 +1281,7 @@ class Game {
           this.hitCooldown = 1.1;
           this.integrity = Math.max(0, this.integrity - 15);
           this._syncHud();
+          this.audio.playFail();
           // Subtle knockback away from blocker center
           const bx = blocker.x + blocker.w * 0.5;
           const by = blocker.y + blocker.h * 0.5;
