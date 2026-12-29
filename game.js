@@ -210,6 +210,203 @@ class CyberBackground {
   }
 }
 
+class CyberEngine {
+  constructor() {
+    this.x = 200;
+    this.y = 200;
+    this.vx = 0;
+    this.vy = 0;
+    this.radius = 18;
+    this.angle = 0;
+    this.spin = 0;
+    this.maxSpeed = 340;
+    this.accel = 1850;
+    this.friction = 7.5;
+    this.trail = [];
+    this.trailTimer = 0;
+  }
+
+  reset(width, height) {
+    this.x = width * 0.5;
+    this.y = height * 0.84;
+    this.vx = 0;
+    this.vy = 0;
+    this.angle = 0;
+    this.trail = [];
+  }
+
+  update(dt, keys, width, height) {
+    let ix = 0;
+    let iy = 0;
+    if (keys.has("KeyW") || keys.has("ArrowUp")) iy -= 1;
+    if (keys.has("KeyS") || keys.has("ArrowDown")) iy += 1;
+    if (keys.has("KeyA") || keys.has("ArrowLeft")) ix -= 1;
+    if (keys.has("KeyD") || keys.has("ArrowRight")) ix += 1;
+
+    // Normalize diagonal movement
+    if (ix !== 0 && iy !== 0) {
+      const inv = 1 / Math.SQRT2;
+      ix *= inv;
+      iy *= inv;
+    }
+
+    if (ix !== 0 || iy !== 0) {
+      this.vx += ix * this.accel * dt;
+      this.vy += iy * this.accel * dt;
+      const targetAngle = Math.atan2(iy, ix);
+      let diff = targetAngle - this.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this.angle += diff * Math.min(1, dt * 12);
+    }
+
+    // Smooth exponential damping
+    const damp = Math.exp(-this.friction * dt);
+    this.vx *= damp;
+    this.vy *= damp;
+
+    // Clamp max speed
+    const speed = Math.hypot(this.vx, this.vy);
+    if (speed > this.maxSpeed) {
+      const scale = this.maxSpeed / speed;
+      this.vx *= scale;
+      this.vy *= scale;
+    }
+
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    // Keep smoothly inside screen bounds
+    const pad = this.radius + 12;
+    if (this.x < pad) {
+      this.x = pad;
+      this.vx = Math.max(0, this.vx);
+    } else if (this.x > width - pad) {
+      this.x = width - pad;
+      this.vx = Math.min(0, this.vx);
+    }
+
+    const topPad = pad + 56; // stay clear of top HUD bar
+    if (this.y < topPad) {
+      this.y = topPad;
+      this.vy = Math.max(0, this.vy);
+    } else if (this.y > height - pad) {
+      this.y = height - pad;
+      this.vy = Math.min(0, this.vy);
+    }
+
+    this.spin += dt * (2.4 + speed * 0.015);
+
+    // Emit glowing engine trail particles while moving
+    this.trailTimer += dt;
+    if (speed > 20 && this.trailTimer > 0.025) {
+      this.trailTimer = 0;
+      this.trail.push({
+        x: this.x - Math.cos(this.angle) * (this.radius * 0.85),
+        y: this.y - Math.sin(this.angle) * (this.radius * 0.85),
+        life: 0.42,
+        maxLife: 0.42,
+        r: 3 + Math.random() * 2.5,
+      });
+    }
+
+    for (let i = this.trail.length - 1; i >= 0; i--) {
+      this.trail[i].life -= dt;
+      if (this.trail[i].life <= 0) {
+        this.trail.splice(i, 1);
+      }
+    }
+  }
+
+  render(ctx) {
+    // 1. Engine trail particles
+    for (const p of this.trail) {
+      const alpha = (p.life / p.maxLife) * 0.55;
+      ctx.fillStyle = `rgba(0, 240, 255, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * (p.life / p.maxLife), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const speed = Math.hypot(this.vx, this.vy);
+
+    ctx.save();
+    ctx.translate(this.x, this.y);
+
+    // 2. Soft under-glow halo
+    const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, this.radius * 2.2);
+    halo.addColorStop(0, "rgba(0, 240, 255, 0.35)");
+    halo.addColorStop(0.55, "rgba(0, 255, 157, 0.12)");
+    halo.addColorStop(1, "rgba(0, 240, 255, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, this.radius * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3. Rotating outer cyber-engine ring
+    ctx.save();
+    ctx.rotate(this.spin);
+    ctx.strokeStyle = "rgba(0, 240, 255, 0.85)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, this.radius + 4, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 4. Directional chassis & thruster flame
+    ctx.save();
+    ctx.rotate(this.angle);
+
+    if (speed > 18) {
+      const flameLen = 10 + (speed / this.maxSpeed) * 14 + Math.random() * 4;
+      const flameGrad = ctx.createLinearGradient(-this.radius, 0, -this.radius - flameLen, 0);
+      flameGrad.addColorStop(0, "rgba(0, 255, 157, 0.95)");
+      flameGrad.addColorStop(0.5, "rgba(0, 240, 255, 0.7)");
+      flameGrad.addColorStop(1, "rgba(0, 240, 255, 0)");
+      ctx.fillStyle = flameGrad;
+      ctx.beginPath();
+      ctx.moveTo(-this.radius + 2, -6);
+      ctx.lineTo(-this.radius - flameLen, 0);
+      ctx.lineTo(-this.radius + 2, 6);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Sleek hexagonal cyber hull
+    ctx.fillStyle = "#0a1730";
+    ctx.strokeStyle = "#00f0ff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(this.radius, 0);
+    ctx.lineTo(7, -this.radius * 0.72);
+    ctx.lineTo(-this.radius * 0.72, -this.radius * 0.56);
+    ctx.lineTo(-this.radius * 0.9, 0);
+    ctx.lineTo(-this.radius * 0.72, this.radius * 0.56);
+    ctx.lineTo(7, this.radius * 0.72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing front visor / optic
+    ctx.fillStyle = "#00ff9d";
+    ctx.beginPath();
+    ctx.arc(6, 0, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    // 5. Inner pulsing power core
+    ctx.fillStyle = "#00f0ff";
+    ctx.beginPath();
+    ctx.arc(-2, 0, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+}
+
 class Game {
   constructor(canvasId) {
     this.canvas = document.getElementById(canvasId);
@@ -230,6 +427,8 @@ class Game {
     this.activeProtocol = "standard";
 
     this.background = new CyberBackground();
+    this.engine = new CyberEngine();
+    this.keys = new Set();
 
     this.ui = {
       hud: document.getElementById("hud"),
@@ -271,6 +470,9 @@ class Game {
     window.addEventListener("resize", () => this.resize());
 
     window.addEventListener("keydown", (event) => {
+      const tag = document.activeElement?.tagName;
+      const isTyping = tag === "INPUT" || tag === "TEXTAREA";
+
       if (event.key === "Enter" && this.state === GameState.MENU) {
         this.start();
       } else if (event.key === "Escape") {
@@ -280,6 +482,21 @@ class Game {
           this.resume();
         }
       }
+
+      if (!isTyping && this.state === GameState.PLAYING) {
+        this.keys.add(event.code);
+        if (event.code.startsWith("Arrow")) {
+          event.preventDefault();
+        }
+      }
+    });
+
+    window.addEventListener("keyup", (event) => {
+      this.keys.delete(event.code);
+    });
+
+    window.addEventListener("blur", () => {
+      this.keys.clear();
     });
 
     this.ui.btnStart.addEventListener("click", () => this.start());
@@ -454,6 +671,9 @@ class Game {
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
     this.background.resize(this.width, this.height);
+    if (this.engine.x === 200 && this.engine.y === 200) {
+      this.engine.reset(this.width, this.height);
+    }
   }
 
   setState(nextState) {
@@ -472,8 +692,9 @@ class Game {
     this.ui.passwordInput.value = "";
     this._syncHud();
     this._analyzePassword();
+    this.keys.clear();
+    this.engine.reset(this.width, this.height);
     this.setState(GameState.PLAYING);
-    this.ui.passwordInput.focus();
   }
 
   pause() {
@@ -522,11 +743,17 @@ class Game {
       this.elapsedTime += dt;
       this.background.update(dt, this.elapsedTime);
     }
+    if (this.state === GameState.PLAYING) {
+      this.engine.update(dt, this.keys, this.width, this.height);
+    }
   }
 
   render() {
     this.ctx.clearRect(0, 0, this.width, this.height);
     this.background.render(this.ctx);
+    if (this.state === GameState.PLAYING || this.state === GameState.PAUSED) {
+      this.engine.render(this.ctx);
+    }
   }
 }
 
